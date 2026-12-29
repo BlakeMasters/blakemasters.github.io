@@ -84,7 +84,7 @@ section + section, footer { margin-top: 1.5rem }
   position: absolute;
   left: 100%;
   bottom: .06em;
-  width: 8.25em;
+  width: 7.1em;
   pointer-events: none;
   visibility: hidden;
   overflow: hidden;
