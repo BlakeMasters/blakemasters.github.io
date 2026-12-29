@@ -8,7 +8,8 @@ svg.setAttribute('aria-hidden','true');
 svg.innerHTML = `
   <g fill="currentColor">
     <path id="body" fill-rule="evenodd"/>
-    <g id="head" stroke-linejoin="round">
+    <g id="pivot" fill-rule="evenodd" stroke-linejoin="round"/><g id="head" stroke-linejoin="round">
+      <path id="cheek" stroke="currentColor" stroke-width="20" fill="#faf9f5"/>
       <path id="outline" fill="#faf9f5" stroke="currentColor" stroke-width="20"/>
       <path id="ears"/>
       <path id="mask"/>
@@ -36,7 +37,14 @@ function pose(id, profile, front) {
 }
 const outline = pose('outline',
   'M659 56 Q686 2 700 18 Q713 18 730 49 Q737 47 742 47 Q773 7 764 41 Q767 49 764 65 Q796 84 807 124 Q816 144 850 163 Q840 199 794 195 Q733 191 687 205 Q665 209 644 224',
-  'M620 78 Q588 2 616 4 Q641 1 675 36 Q729 21 783 36 Q817 1 842 4 Q870 2 838 78 Q858 104 865 151 Q817 202 729 225 Q707 222 690 216 Q677 213 668 212 Q656 214 644 222');
+  'M620 78 Q588 2 616 4 Q641 1 675 36 Q729 21 783 36 Q817 1 842 4 Q870 2 838 78 Q858 104 865 151 Q817 202 729 225 Q707 225 687 225 Q666 225 655 225 Q649 225 644 225');
+// The jaw stays below the mask. The far cheek only comes into view
+// when the whole animal pivots and the shoulder clears the face.
+const cheek = part('cheek');
+cheek.setAttribute('d','M620 78 Q600 104 593 151 Q608 192 644 212');
+const facing = pose('outline',
+  'M620 78 Q588 2 616 4 Q641 1 675 36 Q729 21 783 36 Q817 1 842 4 Q870 2 838 78 Q858 104 865 151 Q817 202 729 225 Q707 225 687 225 Q666 225 655 225 Q649 225 644 225',
+  'M620 78 Q588 2 616 4 Q641 1 675 36 Q729 21 783 36 Q817 1 842 4 Q870 2 838 78 Q858 104 865 151 Q850 192 814 212 Q790 225 752 225 Q714 225 687 224 Q666 223 644 212');
 const ears = pose('ears',
   'M685 96 Q680 8 714 57 L723 73 Z M744 51 Q761 26 757 57 L752 60 Z',
   'M632 70 Q595 3 653 45 L661 51 Z M797 51 Q863 3 826 70 L806 58 Z');
@@ -50,6 +58,45 @@ function place(el,x,y) {
 // Ocuna gait adapted from lectpy. Contours run from the far foreleg
 // through the body and three openings in the tail.
 const contours = [[[608,285],[627,303],[650,320],[674,332],[698,342],[716,352],[743,379],[750,381],[761,382],[769,380],[775,376],[774,371],[768,360],[757,345],[739,327],[716,309],[705,297],[694,283],[687,269],[683,257],[682,247],[685,236],[680,236],[666,242],[644,255],[621,272]],[[648,49],[624,49],[602,46],[576,40],[500,12],[466,4],[432,0],[409,1],[391,3],[366,8],[346,15],[323,25],[295,41],[274,56],[255,73],[178,149],[147,174],[114,195],[58,222],[37,236],[22,249],[13,263],[4,284],[0,302],[10,310],[25,317],[39,322],[58,326],[73,326],[94,324],[115,319],[132,313],[157,299],[174,287],[189,275],[205,258],[222,239],[234,222],[254,191],[257,200],[265,228],[265,244],[263,255],[257,266],[244,280],[219,297],[215,302],[212,335],[210,364],[214,378],[219,384],[224,386],[231,388],[272,388],[273,387],[271,380],[268,374],[263,369],[256,365],[247,365],[245,363],[247,349],[250,338],[254,331],[258,327],[276,324],[297,319],[324,310],[347,298],[364,286],[385,266],[399,247],[406,232],[410,220],[415,197],[414,173],[412,162],[408,152],[405,146],[405,166],[403,182],[399,199],[394,211],[381,236],[369,252],[357,263],[334,281],[318,289],[303,295],[274,303],[252,306],[241,306],[241,305],[248,301],[259,293],[273,278],[281,263],[285,250],[285,225],[274,185],[270,160],[270,145],[272,133],[278,110],[286,91],[297,75],[313,59],[326,49],[339,41],[362,31],[379,26],[398,22],[411,21],[443,21],[464,24],[490,30],[567,58],[605,67],[619,68],[642,68],[685,60],[682,198],[626,222],[613,230],[595,244],[580,260],[563,283],[548,312],[542,331],[539,352],[538,354],[529,333],[524,312],[521,290],[521,266],[525,242],[532,220],[540,201],[555,178],[539,189],[529,200],[518,214],[511,228],[498,227],[467,228],[443,232],[422,239],[413,256],[400,274],[381,293],[371,302],[371,321],[366,347],[367,352],[373,357],[402,379],[416,387],[484,387],[482,378],[474,369],[462,365],[441,364],[423,352],[415,343],[415,339],[430,322],[445,299],[453,280],[461,250],[482,247],[501,247],[505,249],[502,262],[501,271],[502,294],[504,313],[509,335],[514,350],[529,384],[535,388],[597,388],[598,386],[593,376],[585,369],[574,365],[560,363],[560,350],[564,328],[574,303],[588,282],[599,270],[611,258],[627,246],[650,232],[681,222],[682,47]],[[92,226],[95,244],[102,263],[112,278],[128,294],[117,299],[104,304],[89,307],[78,296],[66,277],[61,260],[60,244],[63,239]],[[157,188],[159,189],[162,202],[169,217],[178,229],[194,244],[173,265],[167,270],[158,263],[147,252],[141,244],[133,228],[128,210],[128,207],[146,197]],[[217,135],[218,137],[221,151],[226,160],[233,171],[240,179],[220,210],[207,197],[202,191],[194,175],[190,164],[190,161]]];
+// Pivot about the center of the torso. These profile-to-front contours keep
+// the chest broad while the rump and striped tail pass behind it.
+const pivot = part('pivot');
+function pivotPath(id,side,front,fill='currentColor',stroke=0) {
+  const path = document.createElementNS(svg.namespaceURI,'path');
+  path.id = id;
+  path.setAttribute('fill',fill);
+  path.setAttribute('stroke',stroke?'currentColor':'none');
+  path.setAttribute('stroke-width',stroke);
+  if (id==='tail') path.setAttribute('fill-rule','evenodd');
+  pivot.append(path);
+  return pose(id,side,front);
+}
+const tail = pivotPath('tail',
+  'M300 60 Q188 162 90 208 Q5 235 0 304 Q130 383 270 174 Z M43 245 Q47 292 86 308 L115 300 Q74 269 71 230 Z M124 200 Q127 248 165 274 L192 249 Q155 222 153 179 Z M208 168 Q215 184 224 199 L244 176 Q229 162 228 153 Z',
+  'M430 136 Q415 170 404 210 Q390 236 384 268 Q439 290 456 172 Z M401 231 Q401 245 404 260 L409 258 Q406 241 407 224 Z M412 199 Q413 216 417 232 L420 222 Q417 201 417 183 Z M420 144 Q423 171 425 190 L428 175 Q426 155 425 120 Z');
+const hind = pivotPath('hind',
+  'M273 185 Q274 273 216 300 L211 366 Q210 390 237 387 L274 387 Q270 365 245 363 L251 327 Q378 298 402 197 Z M418 230 Q408 270 372 305 L367 350 L418 387 L483 387 Q475 365 442 365 L414 341 Q451 298 465 236 Z',
+  'M325 180 Q316 254 311 290 L307 340 Q308 357 320 358 L361 358 Q362 339 344 333 L349 301 Q364 267 385 222 Z M479 200 Q493 259 511 300 L516 333 L501 358 L552 358 Q556 345 552 328 L549 290 Q544 250 535 180 Z');
+const trunk = pivotPath('trunk',
+  'M674 61 C567 57 517 9 428 10 C320 11 247 87 264 181 Q297 277 243 312 Q358 304 398 247 Q453 232 509 238 Q583 233 659 216 C659 216 659 216 659 216 C659 216 659 216 659 216',
+  'M430 25 C348 23 281 105 306 244 C311 274 325 299 343 297 Q366 290 385 290 Q412 289 430 289 Q448 289 475 290 Q494 290 517 297 C535 299 549 274 554 244 C579 105 512 23 430 25',
+  '#faf9f5',20);
+const foreA = pivotPath('foreA',
+  'M553 183 Q481 229 508 331 L532 387 L598 387 Q590 364 559 362 Q565 269 659 224 L614 225 Q561 246 538 349 Q508 248 553 183 Z',
+  'M343 204 Q329 243 337 327 L338 387 L399 387 Q402 367 379 359 Q381 267 399 220 L383 220 Q363 265 361 352 Q342 300 343 204 Z');
+const foreB = pivotPath('foreB',
+  'M683 228 Q685 281 722 311 L775 376 L748 383 Q720 347 700 341 Q623 313 609 285 L628 269 Q666 312 705 321 Q672 291 683 228 Z',
+  'M517 204 Q531 243 523 327 L522 387 L461 387 Q458 367 481 359 Q479 267 461 220 L477 220 Q497 265 499 352 Q518 300 517 204 Z');
+function pivotPose(amount) {
+  tail(amount); hind(amount); trunk(amount); foreA(amount); foreB(amount);
+  // Move the leading paw first, exchanging weight before lifting the other.
+  const step = Math.sin(Math.PI*amount);
+  part('foreA').setAttribute('transform','translate(0 '+(-32*step)+')');
+  part('foreB').setAttribute('transform','translate(0 '+(-9*step)+')');
+  part('hind').setAttribute('transform','translate(0 '+(-12*step)+')');
+}
+
+
 const body = part('body');
 function paw(phase, offset, rest, strength) {
   const cycle = (phase + offset) % 1;
@@ -101,7 +148,7 @@ function play() {
   const start = performance.now();
   function draw(now) {
     const ms = now-start;
-    if (ms >= 3780 || reduce.matches) return stop();
+    if (ms >= 4200 || reduce.matches) return stop();
     const ramp = (a,b) => ease((ms-a)/(b-a));
     // Linear travel between short acceleration and braking intervals.
     function travel(t) {
@@ -110,18 +157,33 @@ function play() {
       if (u>1-a) return 1-(1-u)**2/(2*a*(1-a));
       return (u-a/2)/(1-a);
     }
-    const distance = 1060*(travel(ms/1180)-travel((ms-2760)/1020));
-    const moving = (1-ramp(970,1180))+ramp(2760,2930);
-    const bob = walk(distance,moving,ms);
-    const turn = ramp(1190,1690)-ramp(2300,2720);
-    const gaze = ramp(1120,1580)-ramp(2220,2640);
-    const blink = 1-ramp(1920,1990)+ramp(2020,2110);
-    const tilt = -7*(ramp(1640,1880)-ramp(2090,2340));
-    svg.firstElementChild.setAttribute('transform','translate('+(distance-900)+' 0)');
+    const returning = ms >= 2720;
+    const turning = ms >= 2300 && ms < 3140;
+    const progress = ramp(2300,3140);
+    const frontal = 1-Math.abs(Math.cos(progress*Math.PI));
+    const stride = returning ? 1060*travel((ms-3140)/1060) : 1060*travel(ms/1180);
+    const moving = returning ? ramp(3140,3320) : 1-ramp(970,1180);
+    const x = returning ? 160-stride : stride-900;
+    const actor = svg.firstElementChild;
+    actor.setAttribute('transform',returning ? 'translate('+(x+860)+' 0) scale(-1 1)' : 'translate('+x+' 0)');
     svg.style.visibility = 'visible';
-    const lift = bob-14*turn+9*Math.sin(turn*Math.PI);
-    head.setAttribute('transform','translate(0 '+lift+') rotate('+tilt+' 729 133)');
-    outline(turn); ears(turn); mask(turn);
+    body.style.display = turning ? 'none' : '';
+    pivot.style.display = turning ? '' : 'none';
+    if (turning) pivotPose(frontal);
+    const bob = turning ? 0 : walk(stride,moving,ms);
+    const turn = ramp(1190,1690)-ramp(2800,3140);
+    const gaze = ramp(1120,1580)-ramp(2730,3100);
+    const blink = 1-ramp(1920,1990)+ramp(2020,2110);
+    const tilt = -4*(ramp(1640,1880)-ramp(2090,2300));
+    // Keep the chin at the neckline as the ears and eyes tilt.
+    const slide = -299*frontal;
+    head.setAttribute('transform','translate('+slide+' '+(bob-10*frontal)+') rotate('+tilt+' 644 225)');
+    const exposed = ease((frontal-.58)/.42);
+    if (exposed) facing(exposed);
+    else outline(turn);
+
+    cheek.setAttribute('opacity',exposed);
+    ears(turn); mask(turn);
     const yaw = Math.sin(turn*Math.PI/2);
     place(nose,841-112*turn,167+19*yaw);
     place(near,772-88*turn-6*gaze,131-6*turn);
