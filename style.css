@@ -64,3 +64,15 @@ section + section, footer { margin-top: 1.5rem }
   h1 { line-height: 1.5; font-size: min(9vw, 2.2rem) }
   .research h1 { line-height: 1.2 }
 }
+.home p + p { margin-top: 1.9rem }
+.ocuna { position: relative; display: inline-block }
+.ocuna svg {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - .15em);
+  width: 4.2em;
+  margin-left: -2.1em;
+  pointer-events: none;
+  visibility: hidden;
+  clip-path: inset(0);
+}
