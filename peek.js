@@ -31,7 +31,7 @@ function pose(id, profile, front) {
     let i = 0;
     el.setAttribute('d',profile.replace(numbers, () => {
       const j = i++;
-      return Math.round(start[j] + (end[j]-start[j])*t);
+      return (start[j] + (end[j]-start[j])*t).toFixed(2);
     }));
   };
 }
@@ -69,7 +69,7 @@ function pivotPath(id,side,front,fill='currentColor',stroke=0) {
   path.setAttribute('stroke-width',stroke);
   if (id==='tail') path.setAttribute('fill-rule','evenodd');
   pivot.append(path);
-  return pose(id,side,front);
+  return {side, front, path, draw:pose(id,side,front)};
 }
 const tail = pivotPath('tail',
   'M300 60 Q188 162 90 208 Q5 235 0 304 Q130 383 270 174 Z M43 245 Q47 292 86 308 L115 300 Q74 269 71 230 Z M124 200 Q127 248 165 274 L192 249 Q155 222 153 179 Z M208 168 Q215 184 224 199 L244 176 Q229 162 228 153 Z',
@@ -87,15 +87,41 @@ const foreA = pivotPath('foreA',
 const foreB = pivotPath('foreB',
   'M683 228 Q685 281 722 311 L775 376 L748 383 Q720 347 700 341 Q623 313 609 285 L628 269 Q666 312 705 321 Q672 291 683 228 Z',
   'M517 204 Q531 243 523 327 L522 387 L461 387 Q458 367 481 359 Q479 267 461 220 L477 220 Q497 265 499 352 Q518 300 517 204 Z');
-function pivotPose(amount) {
-  tail(amount); hind(amount); trunk(amount); foreA(amount); foreB(amount);
-  // Move the leading paw first, exchanging weight before lifting the other.
-  const step = Math.sin(Math.PI*amount);
-  part('foreA').setAttribute('transform','translate(0 '+(-32*step)+')');
-  part('foreB').setAttribute('transform','translate(0 '+(-9*step)+')');
-  part('hind').setAttribute('transform','translate(0 '+(-12*step)+')');
+// Match each paw to its own track across the front stance, so the
+// near foot becomes the far foot without swapping legs mid-step.
+function reverseX(d) {
+  let i = 0;
+  return d.replace(/\d+/g,n => i++%2 ? n : 860-Number(n));
 }
+const leftA = pose('foreA',foreA.front,reverseX(foreB.side));
+const leftB = pose('foreB',foreB.front,reverseX(foreA.side));
+// For the rear paws the left profile needs the opposite winding.
+const leftHind = pose('hind',hind.front,
+  'M395 236 Q409 298 446 341 L418 365 Q395 365 377 387 L442 387 Q479 362 493 350 L488 305 Q452 270 442 230 Z M458 197 Q482 298 609 327 L615 363 L598 366 L586 387 Q650 393 649 366 L644 300 Q586 273 587 185 Z');
 
+function pivotPose(t) {
+  // The back reaches a symmetric front silhouette before the tail
+  // passes out of sight behind it. Round off the motion at both joins.
+  function sweep(piece,mid) {
+    const after = t >= mid;
+    const amount = ease(after ? (1-t)/(1-mid) : t/mid);
+    piece.draw(amount);
+    piece.path.setAttribute('transform',after ? 'translate(860 0) scale(-1 1)' : '');
+  }
+  sweep(trunk,.52);
+  sweep(tail,.60);
+  function step(piece,exit,mid,height) {
+    const after = t >= mid;
+    const f = ease(after ? (t-mid)/(1-mid) : t/mid);
+    if (after) exit(f);
+    else piece.draw(f);
+    const lift = height*Math.sin(Math.PI*f)**2;
+    piece.path.setAttribute('transform','translate(0 '+(-lift)+')');
+  }
+  step(foreA,leftA,.43,26);
+  step(foreB,leftB,.54,20);
+  step(hind,leftHind,.56,10);
+}
 
 const body = part('body');
 function paw(phase, offset, rest, strength) {
@@ -148,7 +174,7 @@ function play() {
   const start = performance.now();
   function draw(now) {
     const ms = now-start;
-    if (ms >= 4200 || reduce.matches) return stop();
+    if (ms >= 4440 || reduce.matches) return stop();
     const ramp = (a,b) => ease((ms-a)/(b-a));
     // Linear travel between short acceleration and braking intervals.
     function travel(t) {
@@ -157,29 +183,38 @@ function play() {
       if (u>1-a) return 1-(1-u)**2/(2*a*(1-a));
       return (u-a/2)/(1-a);
     }
-    const returning = ms >= 2720;
-    const turning = ms >= 2300 && ms < 3140;
-    const progress = ramp(2300,3140);
-    const frontal = 1-Math.abs(Math.cos(progress*Math.PI));
-    const stride = returning ? 1060*travel((ms-3140)/1060) : 1060*travel(ms/1180);
-    const moving = returning ? ramp(3140,3320) : 1-ramp(970,1180);
-    const x = returning ? 160-stride : stride-900;
+    const t = Math.min(1,Math.max(0,(ms-2300)/1080));
+    const retreat = 1060*travel((ms-3380)/1060);
+    const approach = 1060*travel(ms/1180);
     const actor = svg.firstElementChild;
-    actor.setAttribute('transform',returning ? 'translate('+(x+860)+' 0) scale(-1 1)' : 'translate('+x+' 0)');
+    actor.setAttribute('transform','translate('+(approach-900-retreat)+' 0)');
     svg.style.visibility = 'visible';
-    body.style.display = turning ? 'none' : '';
-    pivot.style.display = turning ? '' : 'none';
-    if (turning) pivotPose(frontal);
-    const bob = turning ? 0 : walk(stride,moving,ms);
-    const turn = ramp(1190,1690)-ramp(2800,3140);
-    const gaze = ramp(1120,1580)-ramp(2730,3100);
+
+    // Blend the articulated walk into the pivot while the paws settle.
+    const blend = ramp(2240,2350)-ramp(3330,3440);
+    body.style.opacity = Math.min(1,2-2*blend);
+    pivot.style.opacity = Math.min(1,2*blend);
+    const returning = t > .8;
+    const stride = returning ? retreat : approach;
+    const moving = returning ? ramp(3380,3560) : 1-ramp(970,1180);
+    if (blend>0) pivotPose(t);
+    body.setAttribute('transform',returning ? 'translate(860 0) scale(-1 1)' : '');
+    const bob = blend===1 ? 0 : walk(stride,moving,ms);
+
+    const turn = ramp(1190,1690)-ramp(3040,3380);
+    const gaze = ramp(1120,1580)-ramp(3000,3340);
     const blink = 1-ramp(1920,1990)+ramp(2020,2110);
     const tilt = -4*(ramp(1640,1880)-ramp(2090,2300));
-    // Keep the chin at the neckline as the ears and eyes tilt.
-    const slide = -299*frontal;
-    head.setAttribute('transform','translate('+slide+' '+(bob-10*frontal)+') rotate('+tilt+' 644 225)');
-    const exposed = ease((frontal-.58)/.42);
-    if (exposed) facing(exposed);
+    // Move the face on a continuous arc. The eyes lead the shoulders
+    // and the cheek stays visible as the body passes through center.
+    const lead = t<.49 ? .5*ease(t/.49) : .5+.5*ease((t-.49)/.51);
+    const center = 729-598*lead;
+    const lift = 14*Math.sin(Math.PI*lead);
+    const left = t >= .49;
+    const exposed = ease((t-.26)/.16)-ease((t-.55)/.13);
+    head.setAttribute('transform','translate('+center+' '+(bob-lift)+') scale('+
+      (left ? -1 : 1)+' 1) translate(-729 0) rotate('+tilt+' 644 225)');
+    if (exposed>0 && turn===1) facing(exposed);
     else outline(turn);
 
     cheek.setAttribute('opacity',exposed);
