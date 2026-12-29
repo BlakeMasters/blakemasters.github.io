@@ -36,7 +36,7 @@ function pose(id, profile, front) {
 }
 const outline = pose('outline',
   'M659 56 Q686 2 700 18 Q713 18 730 49 Q737 47 742 47 Q773 7 764 41 Q767 49 764 65 Q796 84 807 124 Q816 144 850 163 Q840 199 794 195 Q733 191 687 205 Q665 209 644 224',
-  'M620 78 Q588 2 616 4 Q641 1 675 36 Q729 21 783 36 Q817 1 842 4 Q870 2 838 78 Q858 104 865 151 Q817 202 729 225 Q641 202 593 151 Q596 129 603 109 Q609 91 620 78');
+  'M620 78 Q588 2 616 4 Q641 1 675 36 Q729 21 783 36 Q817 1 842 4 Q870 2 838 78 Q858 104 865 151 Q817 202 729 225 Q707 222 690 216 Q677 213 668 212 Q656 214 644 222');
 const ears = pose('ears',
   'M685 96 Q680 8 714 57 L723 73 Z M744 51 Q761 26 757 57 L752 60 Z',
   'M632 70 Q595 3 653 45 L661 51 Z M797 51 Q863 3 826 70 L806 58 Z');
@@ -54,7 +54,7 @@ const body = part('body');
 function paw(phase, offset, rest, strength) {
   const cycle = (phase + offset) % 1;
   const swing = Math.max(0, (cycle-.62)/.38);
-  const x = cycle < .62 ? 70-140*cycle/.62 : 140*ease(swing)-70;
+  const x = cycle < .62 ? 85-170*cycle/.62 : 170*ease(swing)-85;
   return [(rest+x)*strength, -32*Math.sin(Math.PI*swing)**2*strength];
 }
 function curve(points) {
@@ -64,7 +64,7 @@ function curve(points) {
 }
 function walk(distance, strength, time) {
   // The planted paw moves back by the same distance the body moves forward.
-  const phase = distance*.62/140;
+  const phase = distance*.62/170;
   const feet = [paw(phase,0,0,strength),paw(phase,.5,-40,strength),
                 paw(phase,.75,-10,strength),paw(phase,.25,-65,strength)];
   const bob = 5*Math.cos(4*Math.PI*phase)*strength;
@@ -101,7 +101,7 @@ function play() {
   const start = performance.now();
   function draw(now) {
     const ms = now-start;
-    if (ms >= 4660 || reduce.matches) return stop();
+    if (ms >= 3780 || reduce.matches) return stop();
     const ramp = (a,b) => ease((ms-a)/(b-a));
     // Linear travel between short acceleration and braking intervals.
     function travel(t) {
@@ -110,13 +110,13 @@ function play() {
       if (u>1-a) return 1-(1-u)**2/(2*a*(1-a));
       return (u-a/2)/(1-a);
     }
-    const distance = 1470*(travel(ms/1650)-travel((ms-3230)/1430));
-    const moving = (1-ramp(1440,1650))+ramp(3230,3400);
+    const distance = 1060*(travel(ms/1180)-travel((ms-2760)/1020));
+    const moving = (1-ramp(970,1180))+ramp(2760,2930);
     const bob = walk(distance,moving,ms);
-    const turn = ramp(1660,2160)-ramp(2770,3190);
-    const gaze = ramp(1590,2050)-ramp(2690,3110);
-    const blink = 1-ramp(2390,2460)+ramp(2490,2580);
-    const tilt = -7*(ramp(2110,2350)-ramp(2560,2810));
+    const turn = ramp(1190,1690)-ramp(2300,2720);
+    const gaze = ramp(1120,1580)-ramp(2220,2640);
+    const blink = 1-ramp(1920,1990)+ramp(2020,2110);
+    const tilt = -7*(ramp(1640,1880)-ramp(2090,2340));
     svg.firstElementChild.setAttribute('transform','translate('+(distance-900)+' 0)');
     svg.style.visibility = 'visible';
     const lift = bob-14*turn+9*Math.sin(turn*Math.PI);
