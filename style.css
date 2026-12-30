@@ -64,8 +64,8 @@ main::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  height: min(50vh, 26rem);
-  background: url("sky.png?v=fine") top center / 100% 100% no-repeat;
+  height: clamp(35rem, 100svh, 64rem);
+  background: url("sky.png?v=long") top center / 100% 100% no-repeat;
   image-rendering: pixelated;
   pointer-events: none;
   z-index: -1;
@@ -84,5 +84,5 @@ main::before {
 }
 @media (max-width: 36rem) {
   header p { max-width: 78%; text-wrap: balance }
-  main::before { height: 14rem; background-size: 50rem 100%; background-position: 15% top }
+  main::before { height: clamp(28rem, 74svh, 44rem); background-size: 42rem 100%; background-position: 38% top }
 }
